@@ -5,49 +5,55 @@
 <title>Z AI CORE</title><link rel="manifest" href="/manifest.json"><script src="/js/memory.js"></script>
 <style>
 :root{--bg:#050b18;--card:#0c172d;--gold:#d4af37;--gl:#f3d066;--bd:#1e325c;--tx:#f1f5f9}
-*{box-sizing:border-box}body{margin:0;font-family:sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;height:100vh}
+*{box-sizing:border-box}body{margin:0;font-family:sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;height:100vh;overflow:hidden}
 header{padding:12px 16px;background:#09152b;border-bottom:1px solid var(--gold);display:flex;justify-content:space-between;align-items:center}
-.logo{font-weight:900;font-size:18px;letter-spacing:2px;color:var(--gl)}.btn{background:none;border:1px solid var(--gold);color:var(--gl);font-size:11px;padding:4px 8px;border-radius:6px}
-.modes{display:flex;gap:6px;padding:8px 12px;overflow-x:auto;background:#071022;border-bottom:1px solid var(--bd)}
-.mb{background:var(--card);color:#94a3b8;border:1px solid var(--bd);padding:5px 12px;border-radius:16px;font-size:12px;white-space:nowrap}
-.mb.act{background:var(--gold);color:#050b18;font-weight:700}
+.logo{font-weight:900;font-size:18px;letter-spacing:2px;color:var(--gl)}.mb{background:none;border:1px solid var(--gold);color:var(--gl);font-size:18px;padding:3px 10px;border-radius:8px;cursor:pointer}
+#drawer{position:fixed;top:0;right:-260px;width:250px;height:100%;background:#071022;border-left:1px solid var(--gold);padding:18px;transition:0.25s;z-index:99;display:flex;flex-direction:column;gap:10px}
+#drawer.open{right:0}.di{background:var(--card);border:1px solid var(--bd);color:var(--tx);padding:10px;border-radius:10px;text-align:left;font-size:13px;cursor:pointer}
+.di.act{border-color:var(--gold);color:var(--gl);font-weight:700}
 #chat{flex:1;padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
-.msg{max-width:85%;padding:10px 14px;border-radius:14px;font-size:14px;line-height:1.4;white-space:pre-wrap}
+.msg{max-width:88%;padding:11px 14px;border-radius:14px;font-size:14px;line-height:1.45;white-space:pre-wrap}
 .u{align-self:flex-end;background:#1a366b;border:1px solid #3b66bc}.ai{align-self:flex-start;background:var(--card);border:1px solid var(--gold)}
+.sp{background:none;border:1px solid var(--gold);color:var(--gl);font-size:11px;padding:3px 8px;border-radius:6px;margin-top:6px}
 .box{display:flex;gap:6px;padding:10px;background:#071024;border-top:1px solid var(--bd)}
-input[type=text]{flex:1;background:var(--card);border:1px solid var(--bd);color:#fff;padding:10px;border-radius:10px;font-size:14px;outline:0}
+input[type=text]{flex:1;background:var(--card);border:1px solid var(--bd);color:#fff;padding:11px;border-radius:10px;font-size:14px;outline:0}
 .ib{background:var(--card);color:var(--gl);border:1px solid var(--bd);padding:10px;border-radius:10px}.snd{background:var(--gl);color:#050b18;font-weight:800;border:0;padding:10px 16px;border-radius:10px}
 </style>
 </head>
 <body>
 <header><div><div class="logo">◉ Z AI CORE</div><div style="font-size:9px;color:var(--gold)">AK LIBERAL INTELLIGENCE</div></div>
-<div><button class="btn" id="vb" onclick="tv()">🔊 OFF</button> <button class="btn" onclick="clr()">Clear</button></div></header>
-<div class="modes">
-<button class="mb act" onclick="sm(this,'unified')">Z Unified</button>
-<button class="mb" onclick="sm(this,'analysis')">Analysis</button>
-<button class="mb" onclick="sm(this,'code')">Code</button>
-<button class="mb" onclick="sm(this,'edith')">E.D.I.T.H.</button>
-<button class="mb" onclick="sm(this,'study')">Tutor</button>
+<button class="mb" onclick="dw.classList.toggle('open')">☰</button></header>
+<div id="drawer">
+<div style="display:flex;justify-content:space-between;color:var(--gl);font-weight:800"><span>Z CORE MENU</span><span onclick="dw.classList.remove('open')" style="cursor:pointer">✕</span></div>
+<div style="font-size:11px;color:#94a3b8">CORE FOCUS</div>
+<button class="di act" onclick="sm(this,'unified')">◉ Z Unified (All 8)</button>
+<button class="di" onclick="sm(this,'analysis')">◈ Deep Analysis</button>
+<button class="di" onclick="sm(this,'code')">⌘ Code Architect</button>
+<button class="di" onclick="sm(this,'edith')">⛨ E.D.I.T.H. Verify</button>
+<button class="di" onclick="sm(this,'study')">✦ Study Tutor</button>
+<div style="font-size:11px;color:#94a3b8;margin-top:8px">SYSTEM</div>
+<button class="di" id="vb" onclick="tv()">🔊 Auto-Voice: OFF</button>
+<button class="di" onclick="clr()" style="color:#f87171">🗑 Clear Memory</button>
 </div>
 <div id="chat"></div>
 <div id="pb" style="display:none;padding:6px 14px;background:#0e1d3b;font-size:12px;color:var(--gl)">📷 Image ready <span onclick="imgB64=null;this.parentElement.style.display='none'" style="color:#f87171;float:right">✕</span></div>
 <div class="box">
 <input type="file" id="fi" accept="image/*" hidden onchange="hi(event)">
 <button class="ib" onclick="fi.click()">📷</button><button class="ib" onclick="vi()">🎙️</button>
-<input id="pr" type="text" placeholder="Command Z Core..." onkeypress="if(event.key==='Enter')send()">
+<input id="pr" type="text" placeholder="Command Z..." onkeypress="if(event.key==='Enter')send()">
 <button class="snd" onclick="send()">➤</button>
 </div>
 <script>
-let md='unified',imgB64=null,av=0;
-window.onload=()=>{let h=ZMemory.getHistory();h.length?h.forEach(m=>add(m.role==='user'?'u':'ai',m.text)):add('ai','Z Core v2.0 online. How can I assist?')};
-function add(c,t){let d=document.createElement('div');d.className='msg '+c;d.innerText=t;if(c==='ai'){let b=document.createElement('button');b.className='btn';b.style.marginTop='6px';b.innerText='🔊 Speak';b.onclick=()=>sp(t);d.append(document.createElement('br'),b)}chat.append(d);chat.scrollTop=chat.scrollHeight;return d}
-function tv(){av=!av;vb.innerText=av?'🔊 ON':'🔊 OFF'}
+let md='unified',imgB64=null,av=0,dw=document.getElementById('drawer');
+window.onload=()=>{let h=ZMemory.getHistory();h.length?h.forEach(m=>add(m.role==='user'?'u':'ai',m.text)):add('ai','Z Core unified. All 8 intelligences merged into one. How can I assist?')};
+function add(c,t){let d=document.createElement('div');d.className='msg '+c;d.innerText=t;if(c==='ai'){let b=document.createElement('button');b.className='sp';b.innerText='🔊 Speak';b.onclick=()=>sp(t);d.append(document.createElement('br'),b)}chat.append(d);chat.scrollTop=chat.scrollHeight;return d}
+function tv(){av=!av;vb.innerText=av?'🔊 Auto-Voice: ON':'🔊 Auto-Voice: OFF'}
 function sp(t){if('speechSynthesis'in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t.replace(/[*#`]/g,''));u.lang='en-US';speechSynthesis.speak(u)}}
 function vi(){let S=window.SpeechRecognition||window.webkitSpeechRecognition;if(!S)return;let r=new S();r.lang='en-US';r.onresult=e=>pr.value=e.results[0][0].transcript;r.start()}
-function sm(b,m){document.querySelectorAll('.mb').forEach(x=>x.classList.remove('act'));b.classList.add('act');md=m}
+function sm(b,m){document.querySelectorAll('.di').forEach(x=>x.classList.remove('act'));b.classList.add('act');md=m;dw.classList.remove('open')}
 function hi(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=ev=>{let i=new Image();i.onload=()=>{let c=document.createElement('canvas'),m=800,w=i.width,h=i.height;if(w>m||h>m){if(w>h){h=h*m/w;w=m}else{w=w*m/h;h=m}}c.width=w;c.height=h;c.getContext('2d').drawImage(i,0,0,w,h);imgB64=c.toDataURL('image/jpeg',0.7);pb.style.display='block'};i.src=ev.target.result};r.readAsDataURL(f)}
-function clr(){ZMemory.clear();chat.innerHTML='';add('ai','Memory wiped.')}
-async function send(){let t=pr.value.trim();if(!t&&!imgB64)return;let dt=imgB64?'📷 '+(t||'Analyze image'):t;add('u',dt);ZMemory.saveMessage('user',dt);let im=imgB64;pr.value='';imgB64=null;pb.style.display='none';let l=add('ai','Processing...');try{let r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:t||'Analyze image',mode:md,imageBase64:im,history:ZMemory.getHistory()})});let d=await r.json();l.remove();let rt=d.reply||d.error||'Error';add('ai',rt);ZMemory.saveMessage('ai',rt);if(av&&d.reply)sp(rt)}catch(e){l.innerText='Network error'}}
+function clr(){ZMemory.clear();chat.innerHTML='';add('ai','Memory wiped.');dw.classList.remove('open')}
+async function send(){let t=pr.value.trim();if(!t&&!imgB64)return;let dt=imgB64?'📷 '+(t||'Analyze image'):t;add('u',dt);ZMemory.saveMessage('user',dt);let im=imgB64;pr.value='';imgB64=null;pb.style.display='none';let l=add('ai','Z synthesizing...');try{let r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:t||'Analyze image',mode:md,imageBase64:im,history:ZMemory.getHistory()})});let d=await r.json();l.remove();let rt=d.reply||d.error||'Error';add('ai',rt);ZMemory.saveMessage('ai',rt);if(av&&d.reply)sp(rt)}catch(e){l.innerText='Network error'}}
 </script>
 </body>
 </html>
