@@ -1,0 +1,9 @@
+{
+  "name": "Z AI — Unified Core",
+  "short_name": "Z AI",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "description": "Unified Multi-Model AI Orchestrator (AK Liberal Intelligence)"
+}
