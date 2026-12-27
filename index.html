@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Z AI — Unified Core</title>
+  <style>
+    body { margin: 0; font-family: -apple-system, sans-serif; background: #090d16; color: #e2e8f0; display: flex; flex-direction: column; height: 100vh; }
+    header { padding: 14px 18px; background: #0f172a; border-bottom: 1px solid #1e293b; display: flex; justify-content: space-between; align-items: center; }
+    .logo { font-weight: 800; font-size: 20px; letter-spacing: 2px; color: #38bdf8; }
+    .modes { display: flex; gap: 6px; padding: 10px 14px; overflow-x: auto; background: #0b1120; border-bottom: 1px solid #1e293b; }
+    .mode-btn { background: #1e293b; color: #94a3b8; border: 1px solid #334155; padding: 6px 12px; border-radius: 16px; font-size: 12px; white-space: nowrap; cursor: pointer; }
+    .mode-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+    #chat { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .msg { max-width: 85%; padding: 12px 14px; border-radius: 14px; line-height: 1.45; font-size: 14px; white-space: pre-wrap; }
+    .user { align-self: flex-end; background: #0284c7; color: #fff; }
+    .ai { align-self: flex-start; background: #1e293b; border: 1px solid #334155; }
+    .input-box { display: flex; gap: 8px; padding: 12px; background: #0f172a; border-top: 1px solid #1e293b; }
+    input { flex: 1; background: #1e293b; border: 1px solid #334155; color: #fff; padding: 12px; border-radius: 12px; font-size: 15px; outline: none; }
+    button.send { background: #38bdf8; color: #090d16; font-weight: 700; border: none; padding: 0 18px; border-radius: 12px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">◉ Z AI CORE</div>
+    <span style="font-size: 11px; color: #38bdf8;">AK Liberal Intelligence</span>
+  </header>
+
+  <div class="modes">
+    <button class="mode-btn active" onclick="setMode(this, 'unified')">Z Unified</button>
+    <button class="mode-btn" onclick="setMode(this, 'analysis')">Deep Analysis</button>
+    <button class="mode-btn" onclick="setMode(this, 'code')">Code Architect</button>
+    <button class="mode-btn" onclick="setMode(this, 'edith')">E.D.I.T.H. Verify</button>
+  </div>
+
+  <div id="chat">
+    <div class="msg ai">Система Z активна. Ядро объединяет аналитику, код и самопроверку. Какую задачу решаем?</div>
+  </div>
+
+  <div class="input-box">
+    <input id="prompt" type="text" placeholder="Введите задачу для Z..." />
+    <button class="send" onclick="send()">➤</button>
+  </div>
+
+  <script>
+    let currentMode = 'unified';
+    function setMode(btn, mode) {
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentMode = mode;
+    }
+
+    async function send() {
+      const input = document.getElementById('prompt');
+      const chat = document.getElementById('chat');
+      const text = input.value.trim();
+      if (!text) return;
+
+      chat.innerHTML += `<div class="msg user">${text}</div>`;
+      input.value = '';
+      const loading = document.createElement('div');
+      loading.className = 'msg ai';
+      loading.innerText = 'Z анализирует и проверяет ответ...';
+      chat.appendChild(loading);
+      chat.scrollTop = chat.scrollHeight;
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt: text, mode: currentMode })
+        });
+        const data = await res.json();
+        loading.innerText = data.reply || data.error || 'Ошибка связи с ядром.';
+      } catch (e) {
+        loading.innerText = 'Ошибка сети. Проверьте подключение.';
+      }
+      chat.scrollTop = chat.scrollHeight;
+    }
+  </script>
+</body>
+</html>
