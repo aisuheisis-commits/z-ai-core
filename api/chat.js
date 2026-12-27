@@ -4,95 +4,60 @@ export default async function handler(req, res) {
   }
 
   const { prompt, mode, imageBase64, history } = req.body;
+  const apiKey = process.env.GEMINI_API_KEY;
+
+  if (!apiKey) {
+    return res.status(500).json({ error: 'API Key missing in Vercel Environment Variables.' });
+  }
 
   const systemPrompts = {
-    unified: 'Ты — Z (AK Liberal Intelligence), единый суперинтеллект, объединяющий точную логику, аналитику и системный подход. Отвечай четко, глубоко и без воды.',
-    analysis: 'Режим Deep Analysis: разбери задачу по шагам, найди скрытые связи, плюсы, риски и дай структурированный вывод.',
-    code: 'Режим Code Architect: пиши чистый, безопасный и рабочий код с кратким объяснением архитектуры.',
-    edith: 'Режим E.D.I.T.H. Verify: критически проверь идею, фото или текст на ошибки, противоречия и слабые места, предложи улучшенную версию.'
+    unified: 'You are Z (AK Liberal Intelligence), a unified super-intelligence combining precision, logic, and engineering clarity. Be concise, direct, and insightful.',
+    analysis: 'Deep Analysis Mode: Break down the problem step by step, uncover hidden patterns, and deliver a structured conclusion.',
+    code: 'Code Architect Mode: Write clean, production-ready code with brief architectural notes.',
+    edith: 'E.D.I.T.H. Verify Mode: Critically audit the input or image for flaws, errors, and weak points, then provide an upgraded solution.',
+    study: 'Study Tutor Mode: Explain complex concepts visually using clear analogies and step-by-step logic.'
   };
 
   const contextText = (history || [])
-    .slice(-6)
-    .map(m => `${m.role === 'user' ? 'Пользователь' : 'Z'}: ${m.text}`)
+    .slice(-4)
+    .map(m => `${m.role === 'user' ? 'User' : 'Z'}: ${m.text}`)
     .join('\n');
 
-  const fullPrompt = `${systemPrompts[mode] || systemPrompts.unified}\n\nКонтекст недавнего диалога:\n${contextText}\n\nНовый запрос: ${prompt}`;
+  const fullPrompt = `${systemPrompts[mode] || systemPrompts.unified}\n\nRecent Context:\n${contextText}\n\nUser Request: ${prompt}`;
 
-  const geminiEndpoint = 'https://googleapis.com';
-  const openRouterEndpoint = 'https://openrouter.ai';
+  const host = 'https://googleapis.com';
+  const path = `/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
 
   try {
-    let draftReply = null;
-
-    if (process.env.GEMINI_API_KEY) {
-      const parts = [{ text: fullPrompt }];
-      if (imageBase64) {
-        const base64Data = imageBase64.split(',')[1];
-        const mimeType = imageBase64.split(';')[0].split(':')[1] || 'image/jpeg';
-        parts.push({ inline_data: { mime_type: mimeType, data: base64Data } });
-      }
-
-      const geminiRes = await fetch(geminiEndpoint + process.env.GEMINI_API_KEY, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts }] })
-      });
-
-      if (geminiRes.ok) {
-        const data = await geminiRes.json();
-        draftReply = data.candidates?.[0]?.content?.parts?.[0]?.text;
-      }
+    const parts = [{ text: fullPrompt }];
+    if (imageBase64) {
+      const base64Data = imageBase64.split(',')[1];
+      const mimeType = imageBase64.split(';')[0].split(':')[1] || 'image/jpeg';
+      parts.push({ inline_data: { mime_type: mimeType, data: base64Data } });
     }
 
-    if (!draftReply && process.env.OPENROUTER_API_KEY) {
-      const orRes = await fetch(openRouterEndpoint, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model: 'meta-llama/llama-3.3-70b-instruct:free',
-          messages: [
-            { role: 'system', content: systemPrompts[mode] || systemPrompts.unified },
-            { role: 'user', content: prompt }
-          ]
-        })
-      });
+    const response = await fetch(host + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: { temperature: 0.7, maxOutputTokens: 1024 }
+      })
+    });
 
-      if (orRes.ok) {
-        const orData = await orRes.json();
-        draftReply = orData.choices?.[0]?.message?.content;
-      }
+    const data = await response.json();
+
+    if (!response.ok) {
+      return res.status(500).json({ error: data.error?.message || 'Gemini API Error' });
     }
 
-    if (!draftReply) {
-      return res.status(500).json({ error: 'API-ключи не настроены или достигнут лимит моделей.' });
+    const reply = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!reply) {
+      return res.status(500).json({ error: 'Empty response from Z Core.' });
     }
 
-    if ((mode === 'analysis' || mode === 'edith') && process.env.GEMINI_API_KEY && !imageBase64) {
-      const verifyRes = await fetch(geminiEndpoint + process.env.GEMINI_API_KEY, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{
-            parts: [{
-              text: `Проверь этот черновик ответа на фактические ошибки, логические неточности и упущения. Если есть ошибки — исправь их и выдай только финальный идеальный ответ без лишних предисловий:\n\n${draftReply}`
-            }]
-          }]
-        })
-      });
-
-      if (verifyRes.ok) {
-        const vData = await verifyRes.json();
-        const verifiedReply = vData.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (verifiedReply) draftReply = verifiedReply;
-      }
-    }
-
-    return res.status(200).json({ reply: draftReply });
-  } catch (error) {
-    return res.status(500).json({ error: 'Внутренняя ошибка ядра Z.' });
+    return res.status(200).json({ reply });
+  } catch (err) {
+    return res.status(500).json({ error: 'Core network failure: ' + err.message });
   }
 }
